@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>마스터캠 9.1 현장 도우미</title>
+<style>
+  :root{
+    --bg:#0b1118;
+    --panel:#131c26;
+    --panel-2:#192533;
+    --line:#283748;
+    --cad-bg:#07131d;
+    --cad-grid:#102536;
+    --txt:#ecf2f8;
+    --muted:#91a4b8;
+    --accent:#2dd4bf;
+    --accent-ink:#04201c;
+    --warn:#f59e0b;
+    --blue:#38bdf8;
+    --ok:#34d399;
+    --danger:#f87171;
+    --chip:#1d2b3a;
+    --shadow:0 14px 32px rgba(0,0,0,.42);
+  }
+  @media (prefers-color-scheme: light){
+    :root{
+      --bg:#eef3f8;
+      --panel:#ffffff;
+      --panel-2:#f5f8fb;
+      --line:#d2dde8;
+      --cad-bg:#0a1926;
+      --cad-grid:#132c40;
+      --txt:#12202e;
+      --muted:#5a6e82;
+      --accent:#0d9488;
+      --accent-ink:#ffffff;
+      --warn:#d97706;
+      --blue:#0284c7;
+      --ok:#059669;
+      --danger:#dc2626;
+      --chip:#e8eff6;
+      --shadow:0 10px 24px rgba(15,30,45,.08);
+    }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  [hidden]{display:none !important}
+  html{overflow-x:hidden;background:var(--bg);-webkit-text-size-adjust:100%}
+  body{
+    margin:0;padding:0;overflow-x:hidden;min-height:100vh;min-height:100dvh;
+    color:var(--txt);
+    font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+    background:
+      radial-gradient(120% 45% at 50% 0%, rgba(45,212,191,.10), rgba(0,0,0,0) 60%),
+      var(--bg);
+  }
+  .wrap{
+    max-width:620px;margin:0 auto;
+    padding:12px 12px calc(20px + env(safe-area-inset-bottom));
+    display:flex;flex-direction:column;gap:10px;
+  }
+  .wrap > *{min-width:0}
+
+  /* Header */
+  .top{display:flex;flex-direction:column;gap:8px}
+  .brand-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .brand{display:flex;align-items:center;gap:8px;min-width:0}
+  .badge-ver{
+    font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;
+    padding:3px 7px;border-radius:6px;background:var(--accent);color:var(--accent-ink);flex:0 0 auto;
+  }
+  .ttl{font-size:16px;font-weight:800;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sub{font-size:11.5px;color:var(--muted)}
+  .tabs{
+    display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;min-width:0;
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;
+  }
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{
+    flex:1 0 auto;border:0;background:transparent;color:var(--muted);cursor:pointer;white-space:nowrap;
+    font:700 12px/1.2 'Pretendard',sans-serif;padding:8px 8px;border-radius:8px;
+    transition:background .15s,color .15s;text-align:center;
+  }
+  .tab.on{background:var(--accent);color:var(--accent-ink)}
+
+  /* Cards */
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:12px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px;
+  }
+  .card-hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .card-ttl{font-size:14px;font-weight:800;letter-spacing:-.2px}
+  .muted{color:var(--muted);font-size:12px;line-height:1.45}
+
+  /* Search & Filter */
+  .search-box{display:flex;gap:6px}
+  .inp{
+    width:100%;min-width:0;border:1px solid var(--line);background:var(--panel-2);
+    color:var(--txt);border-radius:10px;padding:9px 11px;
+    font:600 13px/1.2 'Pretendard',sans-serif;outline:none;
+  }
+  .inp:focus{border-color:var(--accent)}
+  .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{
+    flex:0 0 auto;border:1px solid var(--line);background:var(--chip);color:var(--txt);
+    border-radius:999px;padding:6px 11px;font:700 12px/1 'Pretendard',sans-serif;cursor:pointer;
+  }
+  .chip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+
+  /* Menu / Shortcut List */
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  @media (max-width:400px){.grid-2{grid-template-columns:1fr}}
+  .m-btn{
+    display:flex;flex-direction:column;gap:4px;text-align:left;cursor:pointer;
+    background:var(--panel-2);border:1px solid var(--line);border-radius:11px;padding:10px;
+    color:var(--txt);position:relative;transition:border-color .15s,transform .08s;
+  }
+  .m-btn:active{transform:scale(.98)}
+  .m-btn.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+  .m-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .m-en{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;color:var(--blue)}
+  .m-ko{font-size:13.5px;font-weight:800}
+  .m-key{
+    font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:700;
+    padding:2px 6px;border-radius:5px;background:var(--chip);color:var(--warn);border:1px solid var(--line);
+  }
+  .star-btn{
+    border:0;background:transparent;cursor:pointer;font-size:15px;line-height:1;padding:2px;color:var(--muted);
+  }
+  .star-btn.on{color:var(--warn)}
+
+  /* Detail Panel */
+  .detail{
+    background:var(--panel-2);border:1px solid var(--accent);border-radius:12px;padding:12px;
+    display:flex;flex-direction:column;gap:8px;
+  }
+  .detail-hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .steps{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:12.5px;line-height:1.45}
+  .tip{
+    font-size:12px;line-height:1.45;padding:8px 10px;border-radius:9px;
+    background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.35);color:var(--txt);
+  }
+
+  /* CAD Viewport SVG */
+  .cad-box{
+    background:var(--cad-bg);border:1px solid var(--line);border-radius:12px;
+    padding:10px;display:flex;flex-direction:column;gap:8px;
+  }
+  .cad-bar{
+    display:flex;align-items:center;justify-content:space-between;
+    font-family:'JetBrains Mono',monospace;font-size:11px;color:#8ab4d0;
+  }
+  .cad-svg{width:100%;height:150px;display:block;border-radius:8px;background:var(--cad-bg)}
+
+  /* Workflow Steps */
+  .wf-list{display:flex;flex-direction:column;gap:6px}
+  .wf-item{
+    display:flex;align-items:flex-start;gap:10px;padding:10px;border-radius:10px;
+    background:var(--panel-2);border:1px solid var(--line);cursor:pointer;
+  }
+  .wf-item.on{border-color:var(--accent)}
+  .wf-chk{
+    width:20px;height:20px;border-radius:6px;border:1.5px solid var(--muted);
+    display:flex;align-items:center;justify-content:center;flex:0 0 auto;margin-top:1px;
+    font-size:12px;font-weight:900;color:var(--accent-ink);background:transparent;
+  }
+  .wf-chk.done{background:var(--ok);border-color:var(--ok)}
+  .wf-body{flex:1;min-width:0}
+  .wf-t{font-size:13px;font-weight:800;margin-bottom:2px}
+  .wf-d{font-size:12px;color:var(--muted);line-height:1.4}
+
+  /* Calculator */
+  .calc-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .field{display:flex;flex-direction:column;gap:4px}
+  .lbl{font-size:11.5px;font-weight:700;color:var(--muted)}
+  .res-box{
+    display:grid;grid-template-columns:1fr 1fr;gap:8px;
+    background:var(--cad-bg);border:1px solid var(--line);border-radius:12px;padding:12px;color:#ecf2f8;
+  }
+  .res-item{display:flex;flex-direction:column;gap:2px}
+  .res-k{font-size:11px;color:#8ab4d0;font-weight:700}
+  .res-v{font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:800;color:#2dd4bf}
+  .res-u{font-size:11px;color:#8ab4d0}
+
+  /* Tap table */
+  .tbl{width:100%;border-collapse:collapse;font-size:12px}
+  .tbl th,.tbl td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+  .tbl th{color:var(--muted);font-weight:700;font-size:11px}
+  .tbl td.num{font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--blue)}
+
+  /* Checklist & Errors */
+  .chk-row{
+    display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;
+    background:var(--panel-2);border:1px solid var(--line);cursor:pointer;
+  }
+  .chk-row.done{opacity:.75;border-color:var(--ok)}
+  .err-card{
+    background:var(--panel-2);border-left:3px solid var(--danger);border-radius:0 10px 10px 0;
+    padding:10px;display:flex;flex-direction:column;gap:4px;
+  }
+  .err-t{font-size:13px;font-weight:800;color:var(--danger)}
+  .err-d{font-size:12px;line-height:1.45;color:var(--txt)}
+
+  .ask-link{
+    display:block;text-align:center;text-decoration:none;
+    background:var(--chip);color:var(--txt);border:1px solid var(--line);
+    border-radius:10px;padding:10px;font:700 12.5px/1 'Pretendard',sans-serif;
+  }
+
+  /* DXF Viewer */
+  .file-row{display:flex;gap:8px;flex-wrap:wrap}
+  .file-btn{
+    flex:1 1 170px;display:flex;align-items:center;justify-content:center;gap:6px;
+    background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;
+    padding:11px 12px;font:800 13px/1 'Pretendard',sans-serif;cursor:pointer;text-align:center;
+  }
+  .sec-btn{
+    flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+    background:var(--chip);color:var(--txt);border:1px solid var(--line);border-radius:10px;
+    padding:11px 12px;font:700 12.5px/1 'Pretendard',sans-serif;cursor:pointer;
+  }
+  .dxf-bar{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+  .dxf-tools{display:flex;gap:4px}
+  .dxf-tbtn{
+    border:1px solid #2b455e;background:#102334;color:#d6e9f8;border-radius:7px;
+    padding:5px 9px;font:700 12px/1 'JetBrains Mono',monospace;cursor:pointer;
+  }
+  .dxf-tbtn.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .dxf-canvas-wrap{
+    position:relative;width:100%;height:320px;border-radius:10px;overflow:hidden;
+    border:1px solid #243b52;background:#06111a;touch-action:none;
+  }
+  #dxf-canvas{width:100%;height:100%;display:block;cursor:grab}
+  #dxf-canvas:active{cursor:grabbing}
+  .dxf-sel{
+    background:var(--panel-2);border:1px solid var(--accent);border-radius:10px;
+    padding:9px 11px;font-size:12px;line-height:1.5;
+  }
+  .dxf-sel code{font-family:'JetBrains Mono',monospace;color:var(--blue);font-weight:700}
+  .dwg-warn{
+    background:rgba(245,158,11,.13);border:1px solid rgba(245,158,11,.45);
+    border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.5;
+  }
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .stat-box{
+    background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;
+  }
+  .stat-k{font-size:11px;color:var(--muted);font-weight:700}
+  .stat-v{font-family:'JetBrains Mono',monospace;font-size:13.5px;font-weight:800;margin-top:2px}
+  .hole-row{cursor:pointer}
+  .hole-row:hover{background:var(--panel-2)}
+  .nc-out{
+    width:100%;min-height:210px;border:1px solid var(--line);border-radius:10px;
+    background:#06111a;color:#a7f3d0;padding:10px;resize:vertical;
+    font:500 12px/1.45 'JetBrains Mono',monospace;outline:none;
+  }
+  .dxf-pc-grid{display:flex;flex-direction:column;gap:10px}
+  .dxf-pc-side{display:flex;flex-direction:column;gap:10px;min-width:0}
+  .drop-on{outline:2px dashed var(--accent);outline-offset:-4px;background:rgba(45,212,191,.06)}
+  @media (min-width:900px){
+    .wrap{max-width:1180px;padding:20px 28px 36px;gap:14px}
+    .grid-2{grid-template-columns:repeat(3,1fr)}
+    .dxf-pc-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;align-items:start}
+    .dxf-canvas-wrap{height:520px}
+    .nc-out{min-height:280px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand-row">
+      <div class="brand">
+        <span class="badge-ver">MC 9.1</span>
+        <div>
+          <div class="ttl">마스터캠 현장 도우미</div>
+          <div class="sub">메뉴·단축키 · 툴패스 순서 · 절삭조건 · G코드 점검</div>
+        </div>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab on" data-tab="menu">메뉴·단축키</button>
+      <button class="tab" data-tab="dxf">도면 보기</button>
+      <button class="tab" data-tab="path">툴패스 연습</button>
+      <button class="tab" data-tab="calc">절삭 계산</button>
+      <button class="tab" data-tab="post">코드·실수</button>
+    </nav>
+  </header>
+
+  <!-- TAB 1: 메뉴·단축키 -->
+  <section id="tab-menu" class="tab-pane">
+    <div class="card">
+      <div class="card-hd">
+        <div class="card-ttl">자주 쓰는 메뉴 & 단축키</div>
+        <span class="muted" id="fav-count">즐겨찾기 0개</span>
+      </div>
+      <div class="search-box">
+        <input id="menu-q" class="inp" type="search" placeholder="예: 이동, 대칭, Alt+C, 포켓, 체인...">
+      </div>
+      <div class="chips" id="menu-cats">
+        <button class="chip on" data-cat="all">전체</button>
+        <button class="chip" data-cat="fav">★ 즐겨찾기</button>
+        <button class="chip" data-cat="key">단축키</button>
+        <button class="chip" data-cat="main">주 메뉴</button>
+        <button class="chip" data-cat="xform">이동·변환</button>
+      </div>
+      <div id="menu-detail" class="detail" hidden></div>
+      <div id="menu-list" class="grid-2"></div>
+    </div>
+  </section>
+
+  <!-- TAB: 도면 보기 (DXF / DWG) -->
+  <section id="tab-dxf" class="tab-pane" hidden>
+    <div class="card">
+      <div class="card-hd">
+        <div class="card-ttl">실제 도면 불러오기 (DXF · DWG)</div>
+      </div>
+      <div class="file-row">
+        <label class="file-btn">
+          <span>📂 DXF / DWG 파일 열기</span>
+          <input id="dxf-file" type="file" accept=".dxf,.dwg,.DXF,.DWG" hidden>
+        </label>
+        <button id="dxf-sample" class="sec-btn" type="button">샘플 도면 보기</button>
+      </div>
+      <div class="muted">
+        <b>DXF</b>는 선·원·원호·폴리선·문자·레이어를 바로 그려주고, 도형을 누르면 치수·좌표가 나옵니다. PC에서는 파일을 화면 위로 끌어다 놓아도 열립니다.<br>
+        <b>DWG</b>는 오토데스크 전용 압축 파일이라 마스터캠/캐드에서 <b>File → Save As → DXF</b>로 저장해 여시면 됩니다.
+      </div>
+      <div id="dwg-notice" class="dwg-warn" hidden></div>
+    </div>
+
+    <div class="dxf-pc-grid">
+    <div id="dxf-viewer-card" class="card" hidden>
+      <div class="dxf-bar">
+        <div class="card-ttl" id="dxf-fname">도면.dxf</div>
+        <div class="dxf-tools">
+          <button id="dxf-fit" class="dxf-tbtn" type="button">맞춤</button>
+          <button id="dxf-zin" class="dxf-tbtn" type="button">+</button>
+          <button id="dxf-zout" class="dxf-tbtn" type="button">-</button>
+          <button id="dxf-grid-btn" class="dxf-tbtn on" type="button">원점</button>
+        </div>
+      </div>
+      <div class="dxf-canvas-wrap">
+        <canvas id="dxf-canvas"></canvas>
+      </div>
+      <div id="dxf-sel" class="dxf-sel">도면 위의 선·원을 누르면 좌표와 지름·길이가 나옵니다. 한 손가락으로 이동, 두 손가락(또는 마우스 휠 / + / -)으로 확대합니다.</div>
+      <div class="chips" id="dxf-layers"></div>
+    </div>
+
+    <div class="dxf-pc-side">
+    <div id="dxf-info-card" class="card" hidden>
+      <div class="card-hd">
+        <div class="card-ttl">도면 크기 · 구멍(원) 목록</div>
+        <span class="muted" id="dxf-ent-cnt">0개 요소</span>
+      </div>
+      <div id="dxf-stats" class="stat-grid"></div>
+      <div id="dxf-holes-wrap" hidden>
+        <div class="lbl" style="margin:4px 0 6px">구멍(CIRCLE) 목록 — 누르면 도면에서 위치를 확대합니다</div>
+        <table class="tbl">
+          <thead><tr><th>지름 Ø</th><th>중심 X</th><th>중심 Y</th><th>레이어</th></tr></thead>
+          <tbody id="dxf-holes-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="dxf-nc-card" class="card" hidden>
+      <div class="card-hd">
+        <div class="card-ttl">NC 코드 출력 (화낙 31i 기준)</div>
+        <span class="muted">도면 → G코드</span>
+      </div>
+      <div class="chips" id="nc-mode-chips">
+        <button class="chip on" data-ncmode="drill">구멍 드릴(G83/G81)</button>
+        <button class="chip" data-ncmode="contour">윤곽 따라가기(G01)</button>
+      </div>
+      <div class="calc-grid">
+        <label class="field">
+          <span class="lbl">대상 레이어</span>
+          <select id="nc-layer" class="inp"></select>
+        </label>
+        <label class="field">
+          <span class="lbl">프로그램 번호</span>
+          <input id="nc-prog" class="inp" type="text" value="O0001">
+        </label>
+        <label class="field">
+          <span class="lbl">공구 T / 보정 H</span>
+          <input id="nc-tool" class="inp" type="number" inputmode="numeric" value="1" min="1" max="99">
+        </label>
+        <label class="field">
+          <span class="lbl">회전수 S (RPM)</span>
+          <input id="nc-rpm" class="inp" type="number" inputmode="numeric" value="1800" step="100">
+        </label>
+        <label class="field">
+          <span class="lbl">이송 F (mm/min)</span>
+          <input id="nc-feed" class="inp" type="number" inputmode="numeric" value="150" step="10">
+        </label>
+        <label class="field">
+          <span class="lbl">가공 깊이 Z (mm)</span>
+          <input id="nc-z" class="inp" type="number" inputmode="decimal" value="-15" step="1">
+        </label>
+        <label class="field">
+          <span class="lbl">절입 Q (0이면 G81)</span>
+          <input id="nc-q" class="inp" type="number" inputmode="decimal" value="3" step="0.5">
+        </label>
+        <label class="field">
+          <span class="lbl">접근 높이 R (mm)</span>
+          <input id="nc-r" class="inp" type="number" inputmode="decimal" value="3" step="0.5">
+        </label>
+      </div>
+      <div class="file-row">
+        <button id="nc-gen" class="file-btn" type="button">⚙️ NC 코드 만들기</button>
+        <button id="nc-copy" class="sec-btn" type="button">복사</button>
+        <button id="nc-save" class="sec-btn" type="button">.nc 저장</button>
+      </div>
+      <textarea id="nc-out" class="nc-out" readonly placeholder="위에서 [NC 코드 만들기]를 누르면 여기에 화낙 31i G코드가 나옵니다."></textarea>
+      <div class="tip">※ 선 중심선(G40) 기준 코드입니다. 기계에 넣기 전 <b>공구 반지름 보정(G41/G42)·깊이·안전높이(Z50.)</b>를 드라이런/그래프로 꼭 확인하세요.</div>
+    </div>
+    </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: 툴패스 연습 -->
+  <section id="tab-path" class="tab-pane" hidden>
+    <div class="card">
+      <div class="card-hd">
+        <div class="card-ttl">가공별 작업 순서</div>
+        <span class="muted">눌러서 경로 확인</span>
+      </div>
+      <div class="chips" id="path-chips"></div>
+      <div class="cad-box">
+        <div class="cad-bar">
+          <span id="cad-title">CONTOUR (윤곽 가공)</span>
+          <span id="cad-code">G41 / G42</span>
+        </div>
+        <svg id="cad-svg" class="cad-svg" viewBox="0 0 320 150"></svg>
+      </div>
+      <div id="path-tip" class="tip"></div>
+      <div id="path-steps" class="wf-list"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: 절삭 계산 -->
+  <section id="tab-calc" class="tab-pane" hidden>
+    <div class="card">
+      <div class="card-hd">
+        <div class="card-ttl">회전수(RPM) · 이송(F) 계산기</div>
+        <span class="muted">재질 버튼 누르면 자동 입력</span>
+      </div>
+      <div class="chips" id="mat-chips">
+        <button class="chip" data-vc="70" data-fz="0.04">SKD11(생재)</button>
+        <button class="chip" data-vc="110" data-fz="0.05">S45C</button>
+        <button class="chip" data-vc="250" data-fz="0.08">AL6061</button>
+        <button class="chip" data-vc="55" data-fz="0.03">SUS304</button>
+        <button class="chip" data-vc="90" data-fz="0.04">NAK80</button>
+      </div>
+      <div class="calc-grid">
+        <label class="field">
+          <span class="lbl">공구 지름 D (mm)</span>
+          <input id="c-d" class="inp" type="number" inputmode="decimal" value="10" step="0.5">
+        </label>
+        <label class="field">
+          <span class="lbl">날수 Z (개)</span>
+          <input id="c-z" class="inp" type="number" inputmode="numeric" value="4" step="1">
+        </label>
+        <label class="field">
+          <span class="lbl">절삭속도 Vc (m/min)</span>
+          <input id="c-vc" class="inp" type="number" inputmode="decimal" value="110" step="5">
+        </label>
+        <label class="field">
+          <span class="lbl">날당 이송 fz (mm)</span>
+          <input id="c-fz" class="inp" type="number" inputmode="decimal" value="0.05" step="0.01">
+        </label>
+      </div>
+      <div class="res-box">
+        <div class="res-item">
+          <span class="res-k">주축 회전수 (S)</span>
+          <span class="res-v" id="out-rpm">3501</span>
+          <span class="res-u">RPM</span>
+        </div>
+        <div class="res-item">
+          <span class="res-k">이송 속도 (F)</span>
+          <span class="res-v" id="out-feed">700</span>
+          <span class="res-u">mm/min</span>
+        </div>
+      </div>
+      <div class="muted" id="calc-scallop"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-hd">
+        <div class="card-ttl">볼엔드밀 픽피드 → 면조도(스캘럽)</div>
+      </div>
+      <div class="calc-grid">
+        <label class="field">
+          <span class="lbl">볼 지름 (mm)</span>
+          <input id="s-d" class="inp" type="number" inputmode="decimal" value="6" step="0.5">
+        </label>
+        <label class="field">
+          <span class="lbl">픽피드 Stepover (mm)</span>
+          <input id="s-p" class="inp" type="number" inputmode="decimal" value="0.2" step="0.05">
+        </label>
+      </div>
+      <div class="tip" id="out-scallop">이론 남는 높이(스캘럽): 약 0.0017 mm (1.7 ㎛)</div>
+    </div>
+
+    <div class="card">
+      <div class="card-hd">
+        <div class="card-ttl">탭(M) 기초 드릴 지름표</div>
+        <span class="muted">구멍 = 호칭 - 피치</span>
+      </div>
+      <input id="tap-q" class="inp" type="search" placeholder="예: M8, M10, 6.8...">
+      <table class="tbl">
+        <thead><tr><th>규격</th><th>피치</th><th>기초 드릴</th><th>비고</th></tr></thead>
+        <tbody id="tap-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 4: 코드·실수 -->
+  <section id="tab-post" class="tab-pane" hidden>
+    <div class="card">
+      <div class="card-hd">
+        <div class="card-ttl">NC 코드 기계 넣기 전 점검 (화낙 31i)</div>
+        <button id="chk-reset" class="chip" type="button">초기화</button>
+      </div>
+      <div id="post-chks" class="wf-list"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-hd">
+        <div class="card-ttl">현장에서 자주 겪는 실수 & 해결</div>
+      </div>
+      <div id="err-list" class="wf-list"></div>
+      <a class="ask-link" href="prompt:마스터캠 9.1 미니앱에서 보고 있는데, 다른 가공 조건이나 툴패스도 물어볼게.">피클한테 마스터캠 질문하기</a>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  const MENU_ITEMS = [
+    {id:"alt_f1", cat:"key", en:"Alt + F1", ko:"화면 꽉 채우기 (Fit)", key:"Alt+F1",
+      steps:["도면이 너무 작거나 화면 밖으로 사라졌을 때 누릅니다.","숨겨진 요소까지 전체 크기에 맞춰 중앙에 보여 줍니다."],
+      tip:"마우스 휠이 안 먹히던 9.1에서는 Alt+F1 / Alt+F2(확대) / F2(축소)를 가장 많이 씁니다."},
+    {id:"alt_t", cat:"key", en:"Alt + T", ko:"툴패스 경로 켜기/끄기", key:"Alt+T",
+      steps:["화면에서 파란색/노란색 가공 경로 선을 잠깐 숨기거나 다시 켭니다.","도면 선이 툴패스에 가려 안 보일 때 바로 누르세요."],
+      tip:"Alt+O(Operations Manager, 작업 관리자)와 짝꿍으로 씁니다."},
+    {id:"alt_o", cat:"key", en:"Alt + O", ko:"작업 관리자 열기", key:"Alt+O",
+      steps:["가공 순서(윤곽·포켓·드릴) 목록 창을 띄웁니다.","모의가공(Verify), 백플롯(Backplot), NC 코드 생성(Post)을 여기서 실행합니다."],
+      tip:"마스터캠 9.1은 작업 관리자(Alt+O)에서 마우스 오른쪽 클릭으로 복사·붙여넣기도 됩니다."},
+    {id:"alt_c", cat:"key", en:"Alt + C", ko:"C-훅 / 체인 빠른 실행", key:"Alt+C",
+      steps:["외부 추가 기능(C-Hook) 목록을 엽니다.","자주 쓰는 자동 도면 정리나 특수 기능을 불러올 때 씁니다."],
+      tip:"단축키 외에 체인 선택 중 '부분 체인(Partial)'이나 '방향 반전(Reverse)' 버튼을 꼭 확인하세요."},
+    {id:"alt_s", cat:"key", en:"Alt + S", ko:"음영 / 와이어 전환", key:"Alt+S",
+      steps:["3D 모델(서피스/솔리드)을 색칠된 음영 상태와 선(와이어) 상태로 바꿉니다."],
+      tip:"모서리 선을 따야 할 때는 와이어 상태가 선택하기 훨씬 편합니다."},
+    {id:"f9", cat:"key", en:"F9", ko:"원점 축(X·Y·Z) 표시", key:"F9",
+      steps:["화면 중앙에 빨간·초록·파란 원점 십자선을 켜고 끕니다."],
+      tip:"가공 원점(G54)이 도면의 어디에 잡혀 있는지 헷갈릴 때 F9로 바로 확인하세요."},
+    {id:"alt_1_8", cat:"key", en:"Alt + 1 ~ 8", ko:"평면·정면·등각 뷰 전환", key:"Alt+1~8",
+      steps:["Alt+1: 평면(Top) / Alt+2: 정면(Front) / Alt+5: 우측면(Right) / Alt+7: 등각(Iso)."],
+      tip:"Z 높이나 깊이를 확인할 때는 Alt+2(정면)로 돌려 보는 게 가장 정확합니다."},
+    {id:"m_create", cat:"main", en:"Create (생성)", ko:"선·원호·사각형·문자 그리기", key:"C",
+      steps:["Main Menu → Create → Line / Arc / Rectangle / Fillet 순서로 들어갑니다.","도면이 빠져 있거나 경계선(Boundary)을 새로 그려야 할 때 씁니다."],
+      tip:"3D 곡면 테두리 선을 따고 싶을 땐 Create → Curve → All edges / One edge를 쓰면 빠릅니다."},
+    {id:"m_modify", cat:"main", en:"Modify (수정)", ko:"자르기·연장·모따기·연결", key:"M",
+      steps:["Trim(자르기): 1개·2개·3개 요소 또는 Divide(나누기)로 불필요한 선을 정리합니다.","Break(끊기), Join(합치기), Fillet(모깎기)도 여기 있습니다."],
+      tip:"체인(Chain)이 자꾸 끊기면 Modify → Join이나 Delete → Duplicates(중복선 삭제)를 먼저 하세요."},
+    {id:"m_delete", cat:"main", en:"Delete (삭제)", ko:"지우기·중복선 제거", key:"D",
+      steps:["Delete → Entities(선택 삭제) 또는 Chain(연결선 삭제).","Duplicates(중복선 삭제)는 겹쳐 있는 선을 한 번에 정리해 줍니다."],
+      tip:"실수로 지웠을 땐 바로 Undo(Alt+U 또는 화면 상단 되돌리기)를 누르세요."},
+    {id:"m_analyze", cat:"main", en:"Analyze (측정)", ko:"거리·좌표·R값·깊이 재기", key:"A",
+      steps:["Between pts(두 점 거리), Entity(선 길이·원 지름/R값), Chain(전체 둘레)."],
+      tip:"가공 들어가기 전 공구 지름보다 좁은 코너 R이 있는지 Analyze → Entity로 꼭 찍어 보세요."},
+    {id:"m_screen", cat:"main", en:"Screen (화면)", ko:"색상·레이어(레벨)·속성 바꾸기", key:"S",
+      steps:["Chg levels(레벨 이동), Chg colors(색상 변경), Blank(임시 숨기기)."],
+      tip:"원본 도면은 Level 1에 두고, 가공 경계선은 Level 2로 빼면 관리가 훨씬 쉽습니다."},
+    {id:"xf_trans", cat:"xform", en:"Xform → Translate", ko:"도형 평행 이동·복사", key:"X-T",
+      steps:["이동할 도형 선택 → Done → Between pts(두 점 지정) 또는 Rectang(X,Y,Z 숫자 입력).","Move(이동)와 Copy(복사) 중 선택하고 OK."],
+      tip:"제품 원점(G54)을 도면의 좌측 상단이나 정중앙으로 맞출 때 Between pts → Origin(0,0,0)을 씁니다."},
+    {id:"xf_mirror", cat:"xform", en:"Xform → Mirror", ko:"좌우·상하 대칭 복사", key:"X-M",
+      steps:["도형 선택 → 대칭축(X축/Y축/두 점) 지정 → Move 또는 Copy 선택."],
+      tip:"대칭 복사한 선은 체인 방향이 반대가 될 수 있으니 툴패스 걸 때 화살표 방향을 확인하세요."},
+    {id:"xf_offset", cat:"xform", en:"Xform → Offset", ko:"일정 간격 띄우기 (옵셋)", key:"X-O",
+      steps:["Xform → Offset(단일 선) 또는 Offset Cnt(체인 전체 옵셋).","띄울 거리 입력 후 안쪽/바깥쪽 클릭."],
+      tip:"여유량이나 지그 간섭 피할 경계선 만들 때 Offset Cnt가 정말 편합니다."},
+    {id:"xf_rotate", cat:"xform", en:"Xform → Rotate", ko:"도형 회전 이동·복사", key:"X-R",
+      steps:["도형 선택 → 회전 중심점 클릭 → 각도(양수=반시계, 음수=시계) 입력."],
+      tip:"도면이 90도 돌아가 있을 때 중심점 0,0,0 찍고 90 또는 -90 돌리면 바로 서요."}
+  ];
+
+  const PATHS = [
+    {
+      id:"contour", name:"윤곽 가공 (Contour)", code:"G41 / G42 · 2D 외곽",
+      tip:"화살표 진행 방향 왼쪽에 공구가 가면 G41(하향절삭 위주), 오른쪽이면 G42입니다. 진입/진출(Lead In/Out)이 0이면 찍힘 자국이 남습니다.",
+      svg:`
+        <rect x="65" y="30" width="190" height="90" rx="8" fill="#10283a" stroke="#38bdf8" stroke-width="2"/>
+        <path d="M40 50 L65 50 L65 30 Q65 22 73 22 L247 22 Q255 22 255 30 L255 120 Q255 128 247 128 L73 128 Q65 128 65 120 L65 75 L40 75" fill="none" stroke="#2dd4bf" stroke-width="2.5" stroke-dasharray="5 3"/>
+        <circle cx="40" cy="50" r="5" fill="#f59e0b"/>
+        <text x="160" y="79" fill="#ecf2f8" font-size="12" text-anchor="middle" font-weight="bold">소재 / 제품 외곽</text>
+        <text x="42" y="42" fill="#f59e0b" font-size="10">진입(Lead In)</text>
+      `,
+      steps:[
+        {t:"1. 체인(Chain) 방향 확인", d:"Toolpaths → Contour → 선 클릭. 시계 방향이면 공구 왼쪽(Left/G41)이 바깥쪽 하향절삭입니다."},
+        {t:"2. 공구 및 절삭조건", d:"엔드밀 선택, 회전수(S)·이송(F)·Z 내려가는 이송(Plunge) 입력."},
+        {t:"3. 공구보정(Compensation)", d:"Computer(컴퓨터 계산) 또는 Wear(마모 보정: 기계에서 D값 미세조정 가능)."},
+        {t:"4. 깊이(Depth Cuts) & 진입/진출", d:"1회 절입량(Max rough step) 설정. Lead In/Out을 켜서 벽면 찍힘 방지."},
+        {t:"5. 높이(Linking Parameters)", d:"Retract(복귀높이), Feed plane(이송시작), Top of stock(소재상면), Depth(최종깊이, 보통 -값)."}
+      ]
+    },
+    {
+      id:"pocket", name:"포켓 가공 (Pocket)", code:"내부 파내기 · 헬리컬",
+      tip:"막힌 포켓을 수직으로 그냥 찍고 내려가면 엔드밀이 부러지거나 칩이 낍니다. Entry-Helix(헬리컬)나 Ramp(경사 진입)를 꼭 켜세요.",
+      svg:`
+        <rect x="55" y="22" width="210" height="106" rx="10" fill="#10283a" stroke="#38bdf8" stroke-width="2"/>
+        <rect x="72" y="36" width="176" height="78" rx="6" fill="none" stroke="#2dd4bf" stroke-width="1.8" stroke-dasharray="4 3"/>
+        <rect x="92" y="50" width="136" height="50" rx="4" fill="none" stroke="#2dd4bf" stroke-width="1.8" stroke-dasharray="4 3"/>
+        <circle cx="160" cy="75" r="8" fill="none" stroke="#f59e0b" stroke-width="2"/>
+        <text x="160" y="79" fill="#f59e0b" font-size="10" text-anchor="middle">헬리컬</text>
+      `,
+      steps:[
+        {t:"1. 닫힌 체인 선택", d:"포켓 경계선이 완전히 닫혀 있어야 합니다. 열려 있으면 경고가 뜹니다."},
+        {t:"2. 황삭 패턴(Roughing)", d:"Constant Overlap Spiral(스파이럴)이나 Parallel Spiral이 부하가 고릅니다."},
+        {t:"3. 진입 방법(Entry-Helix)", d:"Helix 켜고 최소/최대 반경, 각도(보통 2~3도)를 주면 공구가 부드럽게 파고듭니다."},
+        {t:"4. 벽·바닥 여유량", d:"황삭 시 XY 벽면·바닥에 0.1~0.2mm 남기고, 정삭(Finish) 체크 또는 별도 윤곽으로 마무리."},
+        {t:"5. 모의가공 확인", d:"코너에 미절삭(섬)이 남지 않았는지 픽피드(Stepover 50~70%) 확인."}
+      ]
+    },
+    {
+      id:"drill", name:"드릴·탭 (Drill/Tap)", code:"G81 · G83 · G84",
+      tip:"마스터캠에서 리지드 탭(G84)을 뽑을 때는 피치 × 회전수 = 이송(F)이 정확해야 합니다. 예: M8(피치 1.25) × 400 RPM = F500.",
+      svg:`
+        <rect x="50" y="30" width="220" height="90" rx="6" fill="#10283a" stroke="#38bdf8" stroke-width="2"/>
+        <circle cx="95" cy="75" r="9" fill="#07131d" stroke="#f59e0b" stroke-width="2"/>
+        <circle cx="160" cy="75" r="9" fill="#07131d" stroke="#f59e0b" stroke-width="2"/>
+        <circle cx="225" cy="75" r="9" fill="#07131d" stroke="#f59e0b" stroke-width="2"/>
+        <path d="M95 75 L160 75 L225 75" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="4 3"/>
+      `,
+      steps:[
+        {t:"1. 구멍 중심점 선택", d:"Entities(원호 클릭), Mask on arc(같은 지름 원 한 번에 선택) 활용."},
+        {t:"2. 정렬(Sorting) 확인", d:"구멍 이동 순서가 지그재그로 꼬이지 않게 Shortest path 등으로 정리."},
+        {t:"3. 사이클 선택", d:"센터드릴(Drill/Counterbore G81), 깊은 구멍(Peck Drill G83, Q절입량 입력), 탭(Tap G84)."},
+        {t:"4. 깊이 계산(Tip Comp)", d:"드릴 끝 각도(118도)만큼 더 내려가야 완전 구멍이 뚫립니다. Tip Comp 켜기."},
+        {t:"5. 관통 여유 확인", d:"바닥 지그나 바이스에 닿지 않게 소재 두께 + 2~3mm만 주기."}
+      ]
+    },
+    {
+      id:"rough3d", name:"3D 곡면 황삭 (Rough)", code:"Surface Rough Pocket",
+      tip:"금형 코어/캐비티 황삭은 'Contain(경계선)'을 꼭 잡아야 공구가 허공이나 외곽 밖으로 헛돌지 않습니다.",
+      svg:`
+        <path d="M40 120 Q160 20 280 120" fill="#10283a" stroke="#38bdf8" stroke-width="2"/>
+        <line x1="65" y1="95" x2="255" y2="95" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="4 3"/>
+        <line x1="85" y1="75" x2="235" y2="75" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="4 3"/>
+        <line x1="110" y1="55" x2="210" y2="55" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="4 3"/>
+        <text x="160" y="136" fill="#8ab4d0" font-size="10" text-anchor="middle">Z층별 계단 황삭 (여유량 0.2~0.3)</text>
+      `,
+      steps:[
+        {t:"1. 가공할 서피스(Drive) 선택", d:"3D 곡면 전체 또는 해당 부위를 선택하고 Done."},
+        {t:"2. 간섭 체크면(Check) & 경계(Contain)", d:"건드리면 안 되는 면은 Check로, 가공 범위 테두리는 Containment로 지정."},
+        {t:"3. 여유량(Stock to leave)", d:"정삭을 위해 0.2 ~ 0.3mm 정도 여유를 남깁니다."},
+        {t:"4. 절입량(Max stepdown)", d:"불노즈(R 코너) 엔드밀 기준으로 Z 깊이를 한 번에 얼마나 내려갈지 설정."},
+        {t:"5. 갭 설정(Gap settings)", d:"단차 이동 시 불필요하게 위까지 들지 않도록 Optimize/Broken 설정."}
+      ]
+    },
+    {
+      id:"finish3d", name:"3D 곡면 정삭 (Finish)", code:"Parallel / Contour",
+      tip:"완만한 면은 Parallel(주사선), 가파른 벽면은 Contour(등고선)가 면이 깔끔합니다. 두 가지를 섞어 쓰면 시간이 반으로 줄어듭니다.",
+      svg:`
+        <path d="M40 120 Q160 20 280 120" fill="#10283a" stroke="#38bdf8" stroke-width="2"/>
+        <path d="M55 110 Q160 32 265 110" fill="none" stroke="#2dd4bf" stroke-width="2"/>
+        <path d="M70 105 Q160 40 250 105" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="3 2"/>
+        <text x="160" y="136" fill="#8ab4d0" font-size="10" text-anchor="middle">볼엔드밀 정삭 (픽피드 0.1~0.3mm)</text>
+      `,
+      steps:[
+        {t:"1. 면 기울기에 따른 방식 선택", d:"완만한 바닥/곡면 → Parallel(각도 45도 추천) / 수직 가까운 벽 → Contour."},
+        {t:"2. 볼엔드밀 공구 정밀 입력", d:"지름과 코너 R(지름의 절반)이 정확해야 스캘럽이 맞습니다."},
+        {t:"3. 픽피드(Max stepover)", d:"요구 면조도에 맞춰 0.1 ~ 0.3mm 입력 (계산기 탭에서 확인)."},
+        {t:"4. 가공 각도(Machining angle)", d:"수직벽과 겹치지 않게 0도, 45도, 90도 중 결이 예쁘게 나오는 각도 선택."},
+        {t:"5. 백플롯(Backplot) 확인", d:"시작/끝부분에서 면을 파먹지 않는지(Gouge check) 꼭 확인하세요."}
+      ]
+    }
+  ];
+
+  const TAP_DATA = [
+    {m:"M3 × 0.5", p:"0.5", d:"2.5", note:"소형 볼트"},
+    {m:"M4 × 0.7", p:"0.7", d:"3.3", note:"가장 흔함"},
+    {m:"M5 × 0.8", p:"0.8", d:"4.2", note:"현장 표준"},
+    {m:"M6 × 1.0", p:"1.0", d:"5.0", note:"금형 다빈도"},
+    {m:"M8 × 1.25", p:"1.25", d:"6.8", note:"6.75~6.8"},
+    {m:"M10 × 1.5", p:"1.5", d:"8.5", note:"금형 다빈도"},
+    {m:"M12 × 1.75", p:"1.75", d:"10.2", note:"10.2~10.3"},
+    {m:"M14 × 2.0", p:"2.0", d:"12.0", note:"12.0"},
+    {m:"M16 × 2.0", p:"2.0", d:"14.0", note:"금형 체결"},
+    {m:"M20 × 2.5", p:"2.5", d:"17.5", note:"대형 금형"}
+  ];
+
+  const POST_CHECKS = [
+    {id:"pc_g54", t:"작업 좌표계(G54~G59)가 기계 세팅과 일치하는가?", d:"마스터캠 Toolpath에서 WCS/Work offset 번호(0 또는 1=G54) 확인."},
+    {id:"pc_g43", t:"공구 길이 보정(G43 H번호)과 공구 번호(T번호)가 맞는가?", d:"T01 다음 H01이 맞는지, 다른 공구 H번호가 들어가지 않았는지 확인."},
+    {id:"pc_z", t:"첫 이동 Z 안전높이(G00 Z50. 이상)가 클램프보다 높은가?", d:"초기 접근 시 G00 Z5.로 바로 떨어지면 볼트/바이스와 충돌합니다."},
+    {id:"pc_cool", t:"절삭유(M08) 또는 에어(M07) 코드가 들어갔는가?", d:"초경 엔드밀 건식 가공이나 에어 블로우 시 M08 빼기 확인."},
+    {id:"pc_end", t:"프로그램 끝(M05 · M09 · G91 G28 Z0. · M30)이 정상인가?", d:"스핀들 정지 후 원점 복귀(Z0 먼저!) 확인."}
+  ];
+
+  const ERRORS = [
+    {t:"1. 체인이 한 바퀴 안 돌고 중간에 멈춤 (Branch point)", d:"선이 서로 떨어져 있거나(Gap), 한 점에 선이 3개 겹쳐서(갈림길) 멈춘 것입니다. Delete → Duplicates(중복선 삭제) 후 Modify → Join으로 이어 주세요."},
+    {t:"2. 공구가 제품 안쪽을 파먹음 (보정 방향 반대)", d:"윤곽(Contour) 체인의 화살표 방향이 반대이거나 Left/Right 설정이 바뀐 것입니다. Alt+O → Geometry → Reverse(방향 반전)로 화살표를 뒤집으세요."},
+    {t:"3. 기계에서 '경보: 반경 보정 에러'가 뜸", d:"코너 R값보다 공구 반지름(D값)이 크거나, 진입/진출 길이가 공구 반지름보다 짧을 때 납니다. Lead In/Out 길이를 공구 반지름보다 크게 늘리세요."},
+    {t:"4. Z 깊이가 도면과 다르게 얕거나 깊음", d:"Linking Parameters에서 Incremental(증분)과 Absolute(절대)가 섞여 있을 수 있습니다. Depth와 Top of stock은 보통 Absolute(절대)로 두는 게 안전합니다."},
+    {t:"5. 포켓 진입 시 공구 부하음 / 파손", d:"Entry-Helix(헬리컬)가 꺼져 있어 수직(Plunge)으로 찍고 내려간 경우입니다. Roughing → Entry-Helix를 꼭 켜세요."}
+  ];
+
+  // State helpers (individual localStorage keys)
+  const getLS = (k, def) => {
+    try { const v = localStorage.getItem(k); return v === null ? def : v; } catch { return def; }
+  };
+  const setLS = (k, v) => {
+    try { localStorage.setItem(k, String(v)); } catch {}
+  };
+
+  // Tabs
+  document.querySelectorAll(".tab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach(b => b.classList.remove("on"));
+      document.querySelectorAll(".tab-pane").forEach(p => p.hidden = true);
+      btn.classList.add("on");
+      document.getElementById("tab-" + btn.dataset.tab).hidden = false;
+      if(btn.dataset.tab === "dxf" && typeof resizeDxfCanvas === "function"){
+        requestAnimationFrame(() => resizeDxfCanvas());
+      }
+    });
+  });
+
+  // TAB 1: Menu & Shortcuts
+  let curCat = "all";
+  let curMenuId = MENU_ITEMS[0].id;
+  const menuListEl = document.getElementById("menu-list");
+  const menuDetailEl = document.getElementById("menu-detail");
+  const favCountEl = document.getElementById("fav-count");
+
+  function isFav(id){ return getLS("mc_fav_" + id, "0") === "1"; }
+  function renderMenuDetail(item){
+    if(!item){ menuDetailEl.hidden = true; return; }
+    menuDetailEl.hidden = false;
+    menuDetailEl.innerHTML = `
+      <div class="detail-hd">
+        <div>
+          <div class="m-en">${item.en}</div>
+          <div class="m-ko" style="font-size:15px">${item.ko}</div>
+        </div>
+        <span class="m-key">${item.key}</span>
+      </div>
+      <ol class="steps">${item.steps.map(s => `<li>${s}</li>`).join("")}</ol>
+      <div class="tip">💡 ${item.tip}</div>
+    `;
+  }
+  function renderMenus(){
+    const q = document.getElementById("menu-q").value.trim().toLowerCase();
+    const favTotal = MENU_ITEMS.filter(m => isFav(m.id)).length;
+    favCountEl.textContent = `즐겨찾기 ${favTotal}개`;
+
+    const filtered = MENU_ITEMS.filter(m => {
+      if(curCat === "fav" && !isFav(m.id)) return false;
+      if(curCat !== "all" && curCat !== "fav" && m.cat !== curCat) return false;
+      if(!q) return true;
+      return (m.en + m.ko + m.key + m.tip + m.steps.join(" ")).toLowerCase().includes(q);
+    });
+
+    menuListEl.innerHTML = filtered.map(m => {
+      const fav = isFav(m.id);
+      const on = m.id === curMenuId ? "on" : "";
+      return `
+        <div class="m-btn ${on}" data-id="${m.id}">
+          <div class="m-top">
+            <span class="m-en">${m.en}</span>
+            <button class="star-btn ${fav ? "on" : ""}" data-star="${m.id}" title="즐겨찾기">${fav ? "★" : "☆"}</button>
+          </div>
+          <div class="m-ko">${m.ko}</div>
+          <div><span class="m-key">${m.key}</span></div>
+        </div>
+      `;
+    }).join("") || `<div class="muted" style="grid-column:1/-1;padding:12px 0;text-align:center">검색 결과가 없습니다.</div>`;
+
+    const sel = filtered.find(m => m.id === curMenuId) || filtered[0];
+    if(sel){ curMenuId = sel.id; renderMenuDetail(sel); }
+    else { menuDetailEl.hidden = true; }
+  }
+
+  document.getElementById("menu-cats").addEventListener("click", e => {
+    const b = e.target.closest(".chip");
+    if(!b) return;
+    document.querySelectorAll("#menu-cats .chip").forEach(c => c.classList.remove("on"));
+    b.classList.add("on");
+    curCat = b.dataset.cat;
+    renderMenus();
+  });
+  document.getElementById("menu-q").addEventListener("input", renderMenus);
+  menuListEl.addEventListener("click", e => {
+    const star = e.target.closest("[data-star]");
+    if(star){
+      e.stopPropagation();
+      const id = star.dataset.star;
+      setLS("mc_fav_" + id, isFav(id) ? "0" : "1");
+      renderMenus();
+      return;
+    }
+    const card = e.target.closest("[data-id]");
+    if(card){
+      curMenuId = card.dataset.id;
+      renderMenus();
+    }
+  });
+  renderMenus();
+
+  // TAB 2: Toolpaths
+  let curPathId = PATHS[0].id;
+  const pathChipsEl = document.getElementById("path-chips");
+  const pathStepsEl = document.getElementById("path-steps");
+  function renderPath(){
+    pathChipsEl.innerHTML = PATHS.map(p => `<button class="chip ${p.id === curPathId ? "on" : ""}" data-pid="${p.id}">${p.name}</button>`).join("");
+    const p = PATHS.find(x => x.id === curPathId) || PATHS[0];
+    document.getElementById("cad-title").textContent = p.name;
+    document.getElementById("cad-code").textContent = p.code;
+    document.getElementById("cad-svg").innerHTML = p.svg;
+    document.getElementById("path-tip").textContent = "💡 " + p.tip;
+    pathStepsEl.innerHTML = p.steps.map((s, idx) => {
+      const k = `mc_step_${p.id}_${idx}`;
+      const done = getLS(k, "0") === "1";
+      return `
+        <div class="wf-item ${done ? "on" : ""}" data-step-key="${k}">
+          <div class="wf-chk ${done ? "done" : ""}">${done ? "✓" : ""}</div>
+          <div class="wf-body">
+            <div class="wf-t">${s.t}</div>
+            <div class="wf-d">${s.d}</div>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+  pathChipsEl.addEventListener("click", e => {
+    const b = e.target.closest("[data-pid]");
+    if(!b) return;
+    curPathId = b.dataset.pid;
+    renderPath();
+  });
+  pathStepsEl.addEventListener("click", e => {
+    const row = e.target.closest("[data-step-key]");
+    if(!row) return;
+    const k = row.dataset.stepKey;
+    setLS(k, getLS(k, "0") === "1" ? "0" : "1");
+    renderPath();
+  });
+  renderPath();
+
+  // TAB 3: Calculator
+  const cD = document.getElementById("c-d");
+  const cZ = document.getElementById("c-z");
+  const cVc = document.getElementById("c-vc");
+  const cFz = document.getElementById("c-fz");
+  const sD = document.getElementById("s-d");
+  const sP = document.getElementById("s-p");
+
+  // Restore saved calculator inputs if present
+  cD.value = getLS("mc_calc_d", "10");
+  cZ.value = getLS("mc_calc_z", "4");
+  cVc.value = getLS("mc_calc_vc", "110");
+  cFz.value = getLS("mc_calc_fz", "0.05");
+  sD.value = getLS("mc_scal_d", "6");
+  sP.value = getLS("mc_scal_p", "0.2");
+
+  function calcCut(save){
+    const d = parseFloat(cD.value) || 0;
+    const z = parseFloat(cZ.value) || 0;
+    const vc = parseFloat(cVc.value) || 0;
+    const fz = parseFloat(cFz.value) || 0;
+    if(save){
+      setLS("mc_calc_d", cD.value); setLS("mc_calc_z", cZ.value);
+      setLS("mc_calc_vc", cVc.value); setLS("mc_calc_fz", cFz.value);
+    }
+    const rpm = d > 0 ? Math.round((vc * 1000) / (Math.PI * d)) : 0;
+    const feed = Math.round(rpm * z * fz);
+    document.getElementById("out-rpm").textContent = rpm.toLocaleString();
+    document.getElementById("out-feed").textContent = feed.toLocaleString();
+    document.getElementById("calc-scallop").textContent =
+      `참고: Z 내려가는 이송(Plunge)은 보통 이송 F(${feed})의 20~30%인 약 ${Math.round(feed * 0.25)} mm/min 정도로 잡습니다.`;
+  }
+  function calcScal(save){
+    const d = parseFloat(sD.value) || 0;
+    const p = parseFloat(sP.value) || 0;
+    if(save){ setLS("mc_scal_d", sD.value); setLS("mc_scal_p", sP.value); }
+    const r = d / 2;
+    let h = 0;
+    if(r > 0 && p > 0 && p <= d){
+      h = r - Math.sqrt(Math.max(0, r * r - (p / 2) * (p / 2)));
+    }
+    const um = (h * 1000).toFixed(1);
+    document.getElementById("out-scallop").textContent =
+      `이론 남는 높이(스캘럽): 약 ${h.toFixed(4)} mm (${um} ㎛) — ${Number(um) <= 3 ? "거울/정밀 정삭 수준" : Number(um) <= 10 ? "일반 정삭 수준" : "중삭/반정삭 수준"}`;
+  }
+
+  [cD, cZ, cVc, cFz].forEach(el => el.addEventListener("input", () => calcCut(true)));
+  [sD, sP].forEach(el => el.addEventListener("input", () => calcScal(true)));
+  document.getElementById("mat-chips").addEventListener("click", e => {
+    const b = e.target.closest("[data-vc]");
+    if(!b) return;
+    document.querySelectorAll("#mat-chips .chip").forEach(c => c.classList.remove("on"));
+    b.classList.add("on");
+    cVc.value = b.dataset.vc;
+    cFz.value = b.dataset.fz;
+    calcCut(true);
+  });
+  calcCut(false);
+  calcScal(false);
+
+  // Tap table
+  function renderTaps(){
+    const q = document.getElementById("tap-q").value.trim().toLowerCase();
+    const rows = TAP_DATA.filter(r => !q || (r.m + r.d + r.note).toLowerCase().includes(q));
+    document.getElementById("tap-body").innerHTML = rows.map(r =>
+      `<tr><td><b>${r.m}</b></td><td>${r.p}</td><td class="num">Ø ${r.d}</td><td class="muted">${r.note}</td></tr>`
+    ).join("");
+  }
+  document.getElementById("tap-q").addEventListener("input", renderTaps);
+  renderTaps();
+
+  // TAB 4: Post Checklist & Errors
+  const postChksEl = document.getElementById("post-chks");
+  function renderChks(){
+    postChksEl.innerHTML = POST_CHECKS.map(c => {
+      const done = getLS("mc_chk_" + c.id, "0") === "1";
+      return `
+        <div class="chk-row ${done ? "done" : ""}" data-chk="${c.id}">
+          <div class="wf-chk ${done ? "done" : ""}">${done ? "✓" : ""}</div>
+          <div class="wf-body">
+            <div class="wf-t">${c.t}</div>
+            <div class="wf-d">${c.d}</div>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+  postChksEl.addEventListener("click", e => {
+    const r = e.target.closest("[data-chk]");
+    if(!r) return;
+    const k = "mc_chk_" + r.dataset.chk;
+    setLS(k, getLS(k, "0") === "1" ? "0" : "1");
+    renderChks();
+  });
+  document.getElementById("chk-reset").addEventListener("click", () => {
+    POST_CHECKS.forEach(c => setLS("mc_chk_" + c.id, "0"));
+    renderChks();
+  });
+  renderChks();
+
+  document.getElementById("err-list").innerHTML = ERRORS.map(er => `
+    <div class="err-card">
+      <div class="err-t">${er.t}</div>
+      <div class="err-d">${er.d}</div>
+    </div>
+  `).join("");
+
+  // TAB: DXF / DWG Viewer
+  const LAYER_COLORS = ["#38bdf8","#2dd4bf","#f59e0b","#f472b6","#a78bfa","#34d399","#fb7185","#facc15"];
+  const DWG_VERS = {
+    "AC1009":"R11/R12", "AC1012":"R13", "AC1014":"R14", "AC1015":"2000~2002",
+    "AC1018":"2004~2006", "AC1021":"2007~2009", "AC1024":"2010~2012",
+    "AC1027":"2013~2017", "AC1032":"2018 이상"
+  };
+
+  let dxfDoc = null;
+  let dxfShowOrigin = true;
+  let dxfSelectedIdx = -1;
+  let dxfCam = { x: 0, y: 0, scale: 1 };
+  const dxfCanvas = document.getElementById("dxf-canvas");
+  const dxfCtx = dxfCanvas.getContext("2d");
+
+  function parseDXF(text){
+    const rawLines = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
+    const pairs = [];
+    for(let i = 0; i + 1 < rawLines.length; i += 2){
+      const code = parseInt(rawLines[i].trim(), 10);
+      if(Number.isNaN(code)) continue;
+      pairs.push([code, rawLines[i + 1].trim()]);
+    }
+
+    const entities = [];
+    const layers = {};
+    let inEntities = false;
+    let cur = null;
+    let polyMode = false;
+    let curPoly = null;
+    let curLw = null;
+    let curSpline = null;
+
+    function addLayer(name){
+      const nm = name || "0";
+      if(!layers[nm]){
+        const idx = Object.keys(layers).length;
+        layers[nm] = { name: nm, visible: true, color: LAYER_COLORS[idx % LAYER_COLORS.length] };
+      }
+      return nm;
+    }
+
+    function pushEntity(e){
+      if(!e) return;
+      e.layer = addLayer(e.layer);
+      entities.push(e);
+    }
+
+    function flushCur(){
+      if(!cur) return;
+      if(cur.type === "POLYLINE"){
+        polyMode = true;
+        curPoly = { type: "POLYLINE", layer: cur.layer || "0", closed: (cur.flags & 1) === 1, pts: [] };
+      } else if(cur.type === "VERTEX" && polyMode && curPoly){
+        curPoly.pts.push({ x: cur.x || 0, y: cur.y || 0, bulge: cur.bulge || 0 });
+      } else if(cur.type === "SEQEND"){
+        if(polyMode && curPoly && curPoly.pts.length > 1){
+          pushEntity(curPoly);
+        }
+        polyMode = false;
+        curPoly = null;
+      } else if(cur.type === "LWPOLYLINE"){
+        if(curLw && curLw.pts.length > 1){
+          pushEntity(curLw);
+        }
+        curLw = null;
+      } else if(cur.type === "SPLINE"){
+        if(curSpline && curSpline.pts.length > 1){
+          pushEntity(curSpline);
+        }
+        curSpline = null;
+      } else if(["LINE","CIRCLE","ARC","ELLIPSE","TEXT","MTEXT","POINT"].includes(cur.type)){
+        pushEntity(cur);
+      }
+      cur = null;
+    }
+
+    for(let i = 0; i < pairs.length; i++){
+      const [c, v] = pairs[i];
+      if(c === 0 && v === "SECTION"){
+        const next = pairs[i + 1];
+        if(next && next[0] === 2 && next[1] === "ENTITIES"){
+          inEntities = true;
+          i++;
+          continue;
+        }
+      }
+      if(!inEntities) continue;
+      if(c === 0 && v === "ENDSEC"){
+        flushCur();
+        break;
+      }
+      if(c === 0){
+        flushCur();
+        cur = { type: v, layer: "0" };
+        if(v === "LWPOLYLINE") curLw = { type: "LWPOLYLINE", layer: "0", closed: false, pts: [] };
+        if(v === "SPLINE") curSpline = { type: "SPLINE", layer: "0", pts: [] };
+        continue;
+      }
+      if(!cur) continue;
+      const num = parseFloat(v);
+
+      if(cur.type === "LWPOLYLINE"){
+        if(c === 8) curLw.layer = v;
+        else if(c === 70) curLw.closed = (parseInt(v, 10) & 1) === 1;
+        else if(c === 10) curLw.pts.push({ x: num || 0, y: 0, bulge: 0 });
+        else if(c === 20 && curLw.pts.length) curLw.pts[curLw.pts.length - 1].y = num || 0;
+        else if(c === 42 && curLw.pts.length) curLw.pts[curLw.pts.length - 1].bulge = num || 0;
+        continue;
+      }
+      if(cur.type === "SPLINE"){
+        if(c === 8) curSpline.layer = v;
+        else if(c === 10) curSpline.pts.push({ x: num || 0, y: 0 });
+        else if(c === 20 && curSpline.pts.length) curSpline.pts[curSpline.pts.length - 1].y = num || 0;
+        continue;
+      }
+
+      if(c === 8) cur.layer = v;
+      else if(c === 10) cur.x = num || 0;
+      else if(c === 20) cur.y = num || 0;
+      else if(c === 11) cur.x2 = num || 0;
+      else if(c === 21) cur.y2 = num || 0;
+      else if(c === 40) cur.r = num || 0;
+      else if(c === 42) cur.bulge = num || 0;
+      else if(c === 50) cur.a1 = num || 0;
+      else if(c === 51) cur.a2 = num || 0;
+      else if(c === 70) cur.flags = parseInt(v, 10) || 0;
+      else if(c === 1 || c === 3) cur.text = (cur.text || "") + v;
+    }
+
+    // Bounding box
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    function expand(x, y){
+      if(!Number.isFinite(x) || !Number.isFinite(y)) return;
+      if(x < minX) minX = x; if(x > maxX) maxX = x;
+      if(y < minY) minY = y; if(y > maxY) maxY = y;
+    }
+    entities.forEach(e => {
+      if(e.type === "LINE"){ expand(e.x, e.y); expand(e.x2, e.y2); }
+      else if(e.type === "CIRCLE" || e.type === "ARC"){
+        expand((e.x||0) - (e.r||0), (e.y||0) - (e.r||0));
+        expand((e.x||0) + (e.r||0), (e.y||0) + (e.r||0));
+      } else if(e.pts){ e.pts.forEach(p => expand(p.x, p.y)); }
+      else if(e.type === "ELLIPSE"){
+        const rx = Math.hypot(e.x2||0, e.y2||0);
+        expand((e.x||0) - rx, (e.y||0) - rx); expand((e.x||0) + rx, (e.y||0) + rx);
+      } else if(Number.isFinite(e.x) && Number.isFinite(e.y)){
+        expand(e.x, e.y);
+      }
+    });
+    if(!Number.isFinite(minX)){ minX = 0; minY = 0; maxX = 100; maxY = 100; }
+
+    return { entities, layers, bbox: { minX, minY, maxX, maxY } };
+  }
+
+  function resizeDxfCanvas(){
+    const wrap = dxfCanvas.parentElement;
+    if(!wrap || wrap.clientWidth === 0) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dxfCanvas.width = Math.round(wrap.clientWidth * dpr);
+    dxfCanvas.height = Math.round(wrap.clientHeight * dpr);
+    dxfCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    renderDxf();
+  }
+
+  function fitDxf(){
+    if(!dxfDoc) return;
+    const wrap = dxfCanvas.parentElement;
+    const w = wrap.clientWidth || 320;
+    const h = wrap.clientHeight || 320;
+    const b = dxfDoc.bbox;
+    const dw = Math.max(b.maxX - b.minX, 1);
+    const dh = Math.max(b.maxY - b.minY, 1);
+    const scale = Math.min((w * 0.84) / dw, (h * 0.84) / dh);
+    dxfCam = {
+      x: (b.minX + b.maxX) / 2,
+      y: (b.minY + b.maxY) / 2,
+      scale: scale || 1
+    };
+    renderDxf();
+  }
+
+  function w2s(wx, wy){
+    const w = dxfCanvas.parentElement.clientWidth || 320;
+    const h = dxfCanvas.parentElement.clientHeight || 320;
+    return [
+      w / 2 + (wx - dxfCam.x) * dxfCam.scale,
+      h / 2 - (wy - dxfCam.y) * dxfCam.scale
+    ];
+  }
+  function s2w(sx, sy){
+    const w = dxfCanvas.parentElement.clientWidth || 320;
+    const h = dxfCanvas.parentElement.clientHeight || 320;
+    return [
+      dxfCam.x + (sx - w / 2) / dxfCam.scale,
+      dxfCam.y - (sy - h / 2) / dxfCam.scale
+    ];
+  }
+
+  function drawBulgeSegment(ctx, p1, p2){
+    const b = p1.bulge || 0;
+    if(Math.abs(b) < 1e-6){
+      const [sx2, sy2] = w2s(p2.x, p2.y);
+      ctx.lineTo(sx2, sy2);
+      return;
+    }
+    const dx = p2.x - p1.x, dy = p2.y - p1.y;
+    const d = Math.hypot(dx, dy);
+    if(d < 1e-6) return;
+    const theta = 4 * Math.atan(b);
+    const r = (d / 2) / Math.sin(Math.abs(theta) / 2);
+    const s = Math.sign(b);
+    const h = r * Math.cos(Math.abs(theta) / 2) * (Math.abs(theta) > Math.PI ? -1 : 1);
+    const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
+    const nx = -dy / d, ny = dx / d;
+    const cx = mx + nx * h * s, cy = my + ny * h * s;
+    const [scx, scy] = w2s(cx, cy);
+    const a1 = Math.atan2(-(p1.y - cy), p1.x - cx);
+    const a2 = Math.atan2(-(p2.y - cy), p2.x - cx);
+    ctx.arc(scx, scy, r * dxfCam.scale, a1, a2, s > 0);
+  }
+
+  function renderDxf(){
+    const wrap = dxfCanvas.parentElement;
+    const w = wrap.clientWidth || 320;
+    const h = wrap.clientHeight || 320;
+    dxfCtx.clearRect(0, 0, w, h);
+
+    // Background grid
+    dxfCtx.strokeStyle = "#0e2233";
+    dxfCtx.lineWidth = 1;
+    const step = 24;
+    for(let x = 0; x < w; x += step){ dxfCtx.beginPath(); dxfCtx.moveTo(x, 0); dxfCtx.lineTo(x, h); dxfCtx.stroke(); }
+    for(let y = 0; y < h; y += step){ dxfCtx.beginPath(); dxfCtx.moveTo(0, y); dxfCtx.lineTo(w, y); dxfCtx.stroke(); }
+
+    if(dxfShowOrigin){
+      const [ox, oy] = w2s(0, 0);
+      dxfCtx.strokeStyle = "rgba(248,113,113,0.45)";
+      dxfCtx.beginPath(); dxfCtx.moveTo(ox, 0); dxfCtx.lineTo(ox, h); dxfCtx.stroke();
+      dxfCtx.strokeStyle = "rgba(52,211,153,0.45)";
+      dxfCtx.beginPath(); dxfCtx.moveTo(0, oy); dxfCtx.lineTo(w, oy); dxfCtx.stroke();
+    }
+
+    if(!dxfDoc) return;
+
+    dxfDoc.entities.forEach((e, idx) => {
+      const lay = dxfDoc.layers[e.layer];
+      if(lay && !lay.visible) return;
+      const isSel = idx === dxfSelectedIdx;
+      dxfCtx.strokeStyle = isSel ? "#facc15" : (lay ? lay.color : "#38bdf8");
+      dxfCtx.fillStyle = dxfCtx.strokeStyle;
+      dxfCtx.lineWidth = isSel ? 2.8 : 1.5;
+
+      if(e.type === "LINE"){
+        const [x1, y1] = w2s(e.x||0, e.y||0);
+        const [x2, y2] = w2s(e.x2||0, e.y2||0);
+        dxfCtx.beginPath(); dxfCtx.moveTo(x1, y1); dxfCtx.lineTo(x2, y2); dxfCtx.stroke();
+      } else if(e.type === "CIRCLE"){
+        const [cx, cy] = w2s(e.x||0, e.y||0);
+        dxfCtx.beginPath(); dxfCtx.arc(cx, cy, Math.max(1, (e.r||0) * dxfCam.scale), 0, Math.PI * 2); dxfCtx.stroke();
+      } else if(e.type === "ARC"){
+        const [cx, cy] = w2s(e.x||0, e.y||0);
+        const sa = -((e.a1||0) * Math.PI / 180);
+        const ea = -((e.a2||0) * Math.PI / 180);
+        dxfCtx.beginPath(); dxfCtx.arc(cx, cy, Math.max(1, (e.r||0) * dxfCam.scale), sa, ea, true); dxfCtx.stroke();
+      } else if((e.type === "LWPOLYLINE" || e.type === "POLYLINE" || e.type === "SPLINE") && e.pts && e.pts.length > 1){
+        dxfCtx.beginPath();
+        const [sx, sy] = w2s(e.pts[0].x, e.pts[0].y);
+        dxfCtx.moveTo(sx, sy);
+        for(let k = 0; k < e.pts.length - 1; k++){
+          drawBulgeSegment(dxfCtx, e.pts[k], e.pts[k + 1]);
+        }
+        if(e.closed){
+          drawBulgeSegment(dxfCtx, e.pts[e.pts.length - 1], e.pts[0]);
+        }
+        dxfCtx.stroke();
+      } else if(e.type === "ELLIPSE"){
+        const [cx, cy] = w2s(e.x||0, e.y||0);
+        const rx = Math.hypot(e.x2||0, e.y2||0) * dxfCam.scale;
+        const ry = rx * (e.r || 1);
+        const rot = -Math.atan2(e.y2||0, e.x2||0);
+        dxfCtx.beginPath(); dxfCtx.ellipse(cx, cy, Math.max(1, rx), Math.max(1, ry), rot, 0, Math.PI * 2); dxfCtx.stroke();
+      } else if((e.type === "TEXT" || e.type === "MTEXT") && e.text){
+        const [tx, ty] = w2s(e.x||0, e.y||0);
+        const clean = e.text.replace(/\\P/g, " ").replace(/\{|\}|\\[A-Za-z][^;]*;/g, "");
+        dxfCtx.font = "600 11px Pretendard, sans-serif";
+        dxfCtx.fillText(clean, tx, ty);
+      } else if(e.type === "POINT"){
+        const [px, py] = w2s(e.x||0, e.y||0);
+        dxfCtx.beginPath(); dxfCtx.arc(px, py, 2.5, 0, Math.PI * 2); dxfCtx.fill();
+      }
+    });
+  }
+
+  function distToSegment(px, py, x1, y1, x2, y2){
+    const dx = x2 - x1, dy = y2 - y1;
+    const len2 = dx * dx + dy * dy;
+    if(len2 === 0) return Math.hypot(px - x1, py - y1);
+    const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / len2));
+    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+  }
+
+  function selectEntityAt(sx, sy){
+    if(!dxfDoc) return;
+    const [wx, wy] = s2w(sx, sy);
+    const tol = 14 / dxfCam.scale;
+    let bestIdx = -1, bestDist = tol;
+
+    dxfDoc.entities.forEach((e, idx) => {
+      const lay = dxfDoc.layers[e.layer];
+      if(lay && !lay.visible) return;
+      let d = Infinity;
+      if(e.type === "LINE"){
+        d = distToSegment(wx, wy, e.x||0, e.y||0, e.x2||0, e.y2||0);
+      } else if(e.type === "CIRCLE" || e.type === "ARC"){
+        d = Math.abs(Math.hypot(wx - (e.x||0), wy - (e.y||0)) - (e.r||0));
+      } else if(e.pts && e.pts.length > 1){
+        for(let k = 0; k < e.pts.length - 1; k++){
+          d = Math.min(d, distToSegment(wx, wy, e.pts[k].x, e.pts[k].y, e.pts[k+1].x, e.pts[k+1].y));
+        }
+        if(e.closed) d = Math.min(d, distToSegment(wx, wy, e.pts[e.pts.length-1].x, e.pts[e.pts.length-1].y, e.pts[0].x, e.pts[0].y));
+      }
+      if(d < bestDist){ bestDist = d; bestIdx = idx; }
+    });
+
+    dxfSelectedIdx = bestIdx;
+    const selEl = document.getElementById("dxf-sel");
+    if(bestIdx < 0){
+      selEl.innerHTML = `클릭 좌표: <code>X ${wx.toFixed(2)} · Y ${wy.toFixed(2)}</code> (도형 선을 정확히 누르면 치수가 뜹니다)`;
+    } else {
+      const e = dxfDoc.entities[bestIdx];
+      if(e.type === "CIRCLE"){
+        selEl.innerHTML = `<b>원 (CIRCLE)</b> · 레이어 <code>${e.layer}</code><br>지름 <code>Ø ${(e.r*2).toFixed(3)}</code> (R ${e.r.toFixed(3)}) · 중심 <code>(${e.x.toFixed(2)}, ${e.y.toFixed(2)})</code>`;
+      } else if(e.type === "LINE"){
+        const len = Math.hypot((e.x2||0)-(e.x||0), (e.y2||0)-(e.y||0));
+        const ang = (Math.atan2((e.y2||0)-(e.y||0), (e.x2||0)-(e.x||0)) * 180 / Math.PI);
+        selEl.innerHTML = `<b>선 (LINE)</b> · 레이어 <code>${e.layer}</code><br>길이 <code>${len.toFixed(3)} mm</code> · 각도 <code>${ang.toFixed(1)}°</code> · <code>(${e.x.toFixed(1)}, ${e.y.toFixed(1)}) → (${e.x2.toFixed(1)}, ${e.y2.toFixed(1)})</code>`;
+      } else if(e.type === "ARC"){
+        selEl.innerHTML = `<b>원호 (ARC)</b> · 레이어 <code>${e.layer}</code><br>반지름 <code>R ${e.r.toFixed(3)}</code> (Ø ${(e.r*2).toFixed(3)}) · 중심 <code>(${e.x.toFixed(2)}, ${e.y.toFixed(2)})</code>`;
+      } else {
+        selEl.innerHTML = `<b>${e.type}</b> · 레이어 <code>${e.layer}</code> · 꼭짓점 <code>${e.pts ? e.pts.length : 1}개</code>`;
+      }
+    }
+    renderDxf();
+  }
+
+  function loadDxfText(name, text){
+    document.getElementById("dwg-notice").hidden = true;
+    dxfDoc = parseDXF(text);
+    dxfSelectedIdx = -1;
+    document.getElementById("dxf-fname").textContent = name;
+    document.getElementById("dxf-viewer-card").hidden = false;
+    document.getElementById("dxf-info-card").hidden = false;
+    document.getElementById("dxf-nc-card").hidden = false;
+
+    const layerKeys = Object.keys(dxfDoc.layers);
+    document.getElementById("dxf-layers").innerHTML = layerKeys.map(k => {
+      const l = dxfDoc.layers[k];
+      return `<button class="chip ${l.visible ? "on" : ""}" data-lay="${k}" style="border-color:${l.color}">${k}</button>`;
+    }).join("");
+
+    const ncLayEl = document.getElementById("nc-layer");
+    ncLayEl.innerHTML = `<option value="__ALL__">전체 레이어</option>` +
+      layerKeys.map(k => `<option value="${k}">${k}</option>`).join("");
+
+    const b = dxfDoc.bbox;
+    const dx = b.maxX - b.minX, dy = b.maxY - b.minY;
+    const circles = dxfDoc.entities.map((e, i) => ({e, i})).filter(x => x.e.type === "CIRCLE");
+    document.getElementById("dxf-ent-cnt").textContent = `${dxfDoc.entities.length}개 요소`;
+    document.getElementById("dxf-stats").innerHTML = `
+      <div class="stat-box"><div class="stat-k">도면 가로 × 세로</div><div class="stat-v">${dx.toFixed(1)} × ${dy.toFixed(1)} mm</div></div>
+      <div class="stat-box"><div class="stat-k">구멍(원) 개수</div><div class="stat-v">${circles.length}개</div></div>
+      <div class="stat-box"><div class="stat-k">X 범위</div><div class="stat-v">${b.minX.toFixed(1)} ~ ${b.maxX.toFixed(1)}</div></div>
+      <div class="stat-box"><div class="stat-k">Y 범위</div><div class="stat-v">${b.minY.toFixed(1)} ~ ${b.maxY.toFixed(1)}</div></div>
+    `;
+
+    const hWrap = document.getElementById("dxf-holes-wrap");
+    if(circles.length){
+      hWrap.hidden = false;
+      document.getElementById("dxf-holes-body").innerHTML = circles.slice(0, 60).map(({e, i}) =>
+        `<tr class="hole-row" data-hidx="${i}"><td class="num">Ø ${(e.r*2).toFixed(2)}</td><td>${e.x.toFixed(2)}</td><td>${e.y.toFixed(2)}</td><td class="muted">${e.layer}</td></tr>`
+      ).join("");
+    } else {
+      hWrap.hidden = true;
+    }
+
+    resizeDxfCanvas();
+    fitDxf();
+  }
+
+  document.getElementById("dxf-layers").addEventListener("click", e => {
+    const b = e.target.closest("[data-lay]");
+    if(!b || !dxfDoc) return;
+    const lay = dxfDoc.layers[b.dataset.lay];
+    if(!lay) return;
+    lay.visible = !lay.visible;
+    b.classList.toggle("on", lay.visible);
+    renderDxf();
+  });
+
+  document.getElementById("dxf-holes-body").addEventListener("click", e => {
+    const row = e.target.closest("[data-hidx]");
+    if(!row || !dxfDoc) return;
+    const idx = parseInt(row.dataset.hidx, 10);
+    const c = dxfDoc.entities[idx];
+    if(!c) return;
+    dxfSelectedIdx = idx;
+    const w = dxfCanvas.parentElement.clientWidth || 320;
+    const h = dxfCanvas.parentElement.clientHeight || 320;
+    dxfCam.x = c.x; dxfCam.y = c.y;
+    dxfCam.scale = Math.min(w, h) / Math.max((c.r || 5) * 8, 10);
+    document.getElementById("dxf-sel").innerHTML =
+      `<b>원 (CIRCLE)</b> · 레이어 <code>${c.layer}</code><br>지름 <code>Ø ${(c.r*2).toFixed(3)}</code> (R ${c.r.toFixed(3)}) · 중심 <code>(${c.x.toFixed(2)}, ${c.y.toFixed(2)})</code>`;
+    renderDxf();
+  });
+
+  document.getElementById("dxf-fit").addEventListener("click", fitDxf);
+  document.getElementById("dxf-zin").addEventListener("click", () => { dxfCam.scale *= 1.3; renderDxf(); });
+  document.getElementById("dxf-zout").addEventListener("click", () => { dxfCam.scale /= 1.3; renderDxf(); });
+  document.getElementById("dxf-grid-btn").addEventListener("click", e => {
+    dxfShowOrigin = !dxfShowOrigin;
+    e.currentTarget.classList.toggle("on", dxfShowOrigin);
+    renderDxf();
+  });
+
+  // Pan, Pinch Zoom & Tap to Select
+  let pointers = new Map();
+  let lastDist = 0;
+  let downPos = null;
+  let moved = false;
+  dxfCanvas.addEventListener("pointerdown", e => {
+    dxfCanvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if(pointers.size === 1){ downPos = { x: e.clientX, y: e.clientY }; moved = false; }
+    if(pointers.size === 2){
+      const pts = [...pointers.values()];
+      lastDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    }
+  });
+  dxfCanvas.addEventListener("pointermove", e => {
+    if(!pointers.has(e.pointerId)) return;
+    const prev = pointers.get(e.pointerId);
+    const cur = { x: e.clientX, y: e.clientY };
+    pointers.set(e.pointerId, cur);
+    if(pointers.size === 1){
+      const dx = cur.x - prev.x, dy = cur.y - prev.y;
+      if(downPos && Math.hypot(cur.x - downPos.x, cur.y - downPos.y) > 5) moved = true;
+      dxfCam.x -= dx / dxfCam.scale;
+      dxfCam.y += dy / dxfCam.scale;
+      renderDxf();
+    } else if(pointers.size === 2){
+      moved = true;
+      const pts = [...pointers.values()];
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      if(lastDist > 0){ dxfCam.scale *= dist / lastDist; renderDxf(); }
+      lastDist = dist;
+    }
+  });
+  dxfCanvas.addEventListener("pointerup", e => {
+    if(!moved && pointers.size === 1){
+      const rect = dxfCanvas.getBoundingClientRect();
+      selectEntityAt(e.clientX - rect.left, e.clientY - rect.top);
+    }
+    pointers.delete(e.pointerId);
+    lastDist = 0;
+  });
+  dxfCanvas.addEventListener("pointercancel", e => { pointers.delete(e.pointerId); lastDist = 0; });
+  dxfCanvas.addEventListener("wheel", e => {
+    e.preventDefault();
+    dxfCam.scale *= e.deltaY < 0 ? 1.15 : 0.87;
+    renderDxf();
+  }, { passive: false });
+
+  async function handleCadFile(file){
+    if(!file) return;
+    const buf = await file.arrayBuffer();
+    const head = new TextDecoder("ascii").decode(buf.slice(0, 6));
+    if(file.name.toLowerCase().endsWith(".dwg") || head.startsWith("AC10")){
+      const ver = DWG_VERS[head] || head;
+      const notice = document.getElementById("dwg-notice");
+      notice.hidden = false;
+      notice.innerHTML = `<b>${file.name}</b> 파일은 <b>AutoCAD DWG (${ver})</b> 전용 바이너리 형식입니다.<br>` +
+        `이 화면은 오프라인으로 동작해서 DWG 변환기를 쓸 수 없습니다.<br>` +
+        `마스터캠 9.1이나 오토캐드에서 <b>File → Save As → DXF (R12 또는 2000)</b>로 저장한 뒤 그 DXF 파일을 열어 주세요!`;
+      return;
+    }
+    let text = new TextDecoder("utf-8").decode(buf);
+    if(text.includes("\uFFFD")){
+      try { text = new TextDecoder("euc-kr").decode(buf); } catch {}
+    }
+    loadDxfText(file.name, text);
+  }
+
+  document.getElementById("dxf-file").addEventListener("change", async e => {
+    const file = e.target.files && e.target.files[0];
+    await handleCadFile(file);
+    e.target.value = "";
+  });
+
+  const tabDxf = document.getElementById("tab-dxf");
+  tabDxf.addEventListener("dragover", e => {
+    e.preventDefault();
+    tabDxf.classList.add("drop-on");
+  });
+  tabDxf.addEventListener("dragleave", e => {
+    if(!tabDxf.contains(e.relatedTarget)) tabDxf.classList.remove("drop-on");
+  });
+  tabDxf.addEventListener("drop", async e => {
+    e.preventDefault();
+    tabDxf.classList.remove("drop-on");
+    const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if(file) await handleCadFile(file);
+  });
+
+  document.getElementById("dxf-sample").addEventListener("click", () => {
+    const sample = [
+      "0","SECTION","2","ENTITIES",
+      "0","LWPOLYLINE","8","OUTLINE","70","1",
+      "10","0","20","0","10","160","20","0","10","160","20","100","10","0","20","100",
+      "0","LWPOLYLINE","8","POCKET","70","1",
+      "10","30","20","22","10","130","20","22","10","130","20","78","10","30","20","78",
+      "0","CIRCLE","8","HOLE_M10","10","15","20","15","40","5.5",
+      "0","CIRCLE","8","HOLE_M10","10","145","20","15","40","5.5",
+      "0","CIRCLE","8","HOLE_M10","10","145","20","85","40","5.5",
+      "0","CIRCLE","8","HOLE_M10","10","15","20","85","40","5.5",
+      "0","CIRCLE","8","PIN_12H7","10","80","20","50","40","6.0",
+      "0","LINE","8","CENTER","10","80","20","10","11","80","21","90",
+      "0","LINE","8","CENTER","10","20","20","50","11","140","21","50",
+      "0","TEXT","8","NOTE","10","32","20","83","1","160x100 PLATE (M10x4 / 12H7)",
+      "0","ENDSEC","0","EOF"
+    ].join("\n");
+    loadDxfText("샘플_금형플레이트_160x100.dxf", sample);
+  });
+
+  // NC Code Generator
+  let ncMode = "drill";
+  document.getElementById("nc-mode-chips").addEventListener("click", e => {
+    const b = e.target.closest("[data-ncmode]");
+    if(!b) return;
+    ncMode = b.dataset.ncmode;
+    document.querySelectorAll("#nc-mode-chips .chip").forEach(c => c.classList.remove("on"));
+    b.classList.add("on");
+    if(ncMode === "contour" && document.getElementById("nc-feed").value === "150"){
+      document.getElementById("nc-feed").value = "500";
+    } else if(ncMode === "drill" && document.getElementById("nc-feed").value === "500"){
+      document.getElementById("nc-feed").value = "150";
+    }
+  });
+
+  function fmtNum(n){
+    const s = Number(n).toFixed(3).replace(/0+$/, "");
+    return s.endsWith(".") ? s : s;
+  }
+
+  function generateNC(){
+    if(!dxfDoc) return;
+    const layFilter = document.getElementById("nc-layer").value;
+    let prog = (document.getElementById("nc-prog").value || "O0001").trim().toUpperCase();
+    if(!prog.startsWith("O")) prog = "O" + prog;
+    const tNum = Math.max(1, parseInt(document.getElementById("nc-tool").value || "1", 10));
+    const tStr = String(tNum).padStart(2, "0");
+    const rpm = Math.max(100, parseInt(document.getElementById("nc-rpm").value || "1800", 10));
+    const feed = Math.max(10, parseInt(document.getElementById("nc-feed").value || "150", 10));
+    const zVal = parseFloat(document.getElementById("nc-z").value || "-15");
+    const qVal = Math.max(0, parseFloat(document.getElementById("nc-q").value || "0"));
+    const rVal = parseFloat(document.getElementById("nc-r").value || "3");
+
+    const ents = dxfDoc.entities.filter(e => layFilter === "__ALL__" || e.layer === layFilter);
+    const lines = [
+      "%",
+      `${prog} (${document.getElementById("dxf-fname").textContent})`,
+      "G90 G80 G40 G49 G17",
+      `T${tStr} M06`,
+    ];
+
+    if(ncMode === "drill"){
+      const holes = ents.filter(e => e.type === "CIRCLE");
+      if(!holes.length){
+        document.getElementById("nc-out").value = "(선택한 레이어에 구멍(CIRCLE)이 없습니다. 대상 레이어를 '전체 레이어'로 바꾸거나 다른 레이어를 고르세요.)";
+        return;
+      }
+      const h0 = holes[0];
+      lines.push(`G54 G90 G00 X${fmtNum(h0.x)} Y${fmtNum(h0.y)} S${rpm} M03`);
+      lines.push(`G43 H${tStr} Z50. M08`);
+      if(qVal > 0){
+        lines.push(`G98 G83 Z${fmtNum(zVal)} R${fmtNum(rVal)} Q${fmtNum(qVal)} F${feed}`);
+      } else {
+        lines.push(`G98 G81 Z${fmtNum(zVal)} R${fmtNum(rVal)} F${feed}`);
+      }
+      for(let i = 1; i < holes.length; i++){
+        lines.push(`X${fmtNum(holes[i].x)} Y${fmtNum(holes[i].y)}`);
+      }
+      lines.push("G80");
+    } else {
+      const paths = [];
+      ents.forEach(e => {
+        if(e.type === "LINE"){
+          paths.push([{x:e.x||0, y:e.y||0}, {x:e.x2||0, y:e.y2||0}]);
+        } else if((e.type === "LWPOLYLINE" || e.type === "POLYLINE" || e.type === "SPLINE") && e.pts && e.pts.length > 1){
+          const arr = e.pts.map(p => ({x:p.x, y:p.y}));
+          if(e.closed) arr.push({x:e.pts[0].x, y:e.pts[0].y});
+          paths.push(arr);
+        }
+      });
+      if(!paths.length){
+        document.getElementById("nc-out").value = "(선택한 레이어에 LINE 또는 POLYLINE 윤곽선이 없습니다.)";
+        return;
+      }
+      const p0 = paths[0][0];
+      lines.push(`G54 G90 G00 X${fmtNum(p0.x)} Y${fmtNum(p0.y)} S${rpm} M03`);
+      lines.push(`G43 H${tStr} Z50. M08`);
+      paths.forEach((pts, idx) => {
+        if(idx > 0){
+          lines.push(`G00 Z${fmtNum(rVal)}`);
+          lines.push(`G00 X${fmtNum(pts[0].x)} Y${fmtNum(pts[0].y)}`);
+        } else {
+          lines.push(`G00 Z${fmtNum(rVal)}`);
+        }
+        lines.push(`G01 Z${fmtNum(zVal)} F${Math.max(30, Math.round(feed * 0.4))}`);
+        for(let k = 1; k < pts.length; k++){
+          lines.push(`G01 X${fmtNum(pts[k].x)} Y${fmtNum(pts[k].y)}${k === 1 ? " F" + feed : ""}`);
+        }
+        lines.push(`G00 Z${fmtNum(rVal)}`);
+      });
+    }
+
+    lines.push("G00 Z50. M09");
+    lines.push("M05");
+    lines.push("G91 G28 Z0.");
+    lines.push("G28 X0. Y0.");
+    lines.push("G90");
+    lines.push("M30");
+    lines.push("%");
+    document.getElementById("nc-out").value = lines.join("\n");
+  }
+
+  document.getElementById("nc-gen").addEventListener("click", generateNC);
+  document.getElementById("nc-copy").addEventListener("click", e => {
+    const out = document.getElementById("nc-out");
+    if(!out.value) return;
+    out.focus();
+    out.select();
+    out.setSelectionRange(0, out.value.length);
+    const btn = e.currentTarget;
+    btn.textContent = "전체선택됨";
+    setTimeout(() => btn.textContent = "복사", 1600);
+  });
+  document.getElementById("nc-save").addEventListener("click", () => {
+    const txt = document.getElementById("nc-out").value;
+    if(!txt) return;
+    const prog = (document.getElementById("nc-prog").value || "O0001").trim().toUpperCase();
+    const blob = new Blob([txt], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = prog + ".nc";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+})();
+</script>
+</body>
+</html>
